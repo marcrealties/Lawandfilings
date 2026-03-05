@@ -1,0 +1,93 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  LAWYER
+  ADMIN
+}
+
+enum ChallanStatus {
+  PENDING
+  RESOLVED
+}
+
+enum ConsultationStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum TransactionStatus {
+  SUCCESS
+  PENDING
+  FAILED
+}
+
+enum TransactionType {
+  ITR_FEE
+  CONSULTATION_FEE
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  phone              String?
+  name               String
+  role               Role                @default(USER)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  // Relations
+  challans           Challan[]
+  transactions       Transaction[]
+  consultationsAsClient LegalConsultation[] @relation("ClientConsultations")
+  consultationsAsLawyer LegalConsultation[] @relation("LawyerConsultations")
+}
+
+model Challan {
+  id            String        @id @default(uuid())
+  userId        String
+  challanNumber String        @unique
+  vehicleNumber String
+  amount        Float
+  status        ChallanStatus @default(PENDING)
+  lokAdalatDate DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+}
+
+model LegalConsultation {
+  id          String             @id @default(uuid())
+  clientId    String
+  lawyerId    String
+  expertise   String             // Corporate, Criminal, Civil
+  scheduledAt DateTime
+  status      ConsultationStatus @default(SCHEDULED)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  client      User               @relation("ClientConsultations", fields: [clientId], references: [id])
+  lawyer      User               @relation("LawyerConsultations", fields: [lawyerId], references: [id])
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  userId        String
+  amount        Float
+  status        TransactionStatus @default(PENDING)
+  referenceId   String?           // Razorpay or PhonePe reference
+  type          TransactionType
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  user          User              @relation(fields: [userId], references: [id])
+}
